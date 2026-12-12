@@ -100,15 +100,26 @@ function stakes() {
 }
 // Cote en direct : la cote de départ baisse quand un pays attire les jetons,
 // et remonte un peu pour les autres quand le pot grossit.
-function oddsOf(id, st = stakes()) {
+function liveOdds(id, st = stakes()) {
   const c = BY_ID[id]; if (!c) return MAX_ODDS;
   const mine = st.s[id] || 0, others = st.total - mine;
   const o = c.base * (1 + others / (others + 6000) * 0.35) / (1 + mine / 1500);
   return Math.round(Math.min(MAX_ODDS, Math.max(MIN_ODDS, o)) * 10) / 10;
 }
+// Cote utilisée pour les gains : celle figée à la fermeture des paris (identique pour tous,
+// qu'on ait parié en premier ou en dernier). Tant que les paris sont ouverts, c'est la cote en direct.
+function oddsOf(id, st) {
+  const g = game();
+  if (g.status !== 'open' && g.finalOdds && g.finalOdds[id] != null) return g.finalOdds[id];
+  return liveOdds(id, st);
+}
+function snapshotOdds() {
+  const st = stakes();
+  return Object.fromEntries(COUNTRIES.map(c => [c.id, liveOdds(c.id, st)]));
+}
 function winnings(p, g = game()) {
   if (g.status !== 'revealed' || !g.result) return 0;
-  return bets(p).filter(b => b.c === g.result.id).reduce((t, b) => t + Math.round(b.amt * b.odds), 0);
+  return bets(p).filter(b => b.c === g.result.id).reduce((t, b) => t + Math.round(b.amt * oddsOf(b.c)), 0);
 }
 const staked = p => bets(p).reduce((t, b) => t + b.amt, 0);
 function worth(p, g = game()) {
@@ -140,7 +151,7 @@ function renderStatus(g) {
   const s = $('status');
   s.className = 'status ' + g.status;
   s.textContent = g.status === 'open' ? 'Paris ouverts : misez avant lundi !' :
-    g.status === 'closed' ? 'Paris fermés. Le prof va annoncer le pays…' :
+    g.status === 'closed' ? 'Paris fermés : cotes définitives. Le prof va annoncer le pays…' :
     `C'est tombé : ${g.result ? g.result.name : '?'}`;
 }
 function renderMine(g) {
@@ -154,10 +165,11 @@ function renderMine(g) {
       const c = BY_ID[b.c] || {name: b.c, flag: '🌍'};
       const won = g.status === 'revealed' && g.result && g.result.id === b.c;
       const lost = g.status === 'revealed' && !won;
-      return `<li><span>${c.flag}</span><span class="grow">${esc(c.name)} · ${fmt(b.amt)} à ${fmtOdds(b.odds)}
-        ${won ? `<b class="d up">+${fmt(b.amt * b.odds)}</b>` : lost ? `<span class="d dn">perdu</span>` : `<small>→ ${fmt(b.amt * b.odds)}</small>`}</span>
+      const o = oddsOf(b.c);
+      return `<li><span>${c.flag}</span><span class="grow">${esc(c.name)} · ${fmt(b.amt)} · cote ${g.status === 'open' ? 'actuelle' : 'finale'} ${fmtOdds(o)}
+        ${won ? `<b class="d up">+${fmt(b.amt * o)}</b>` : lost ? `<span class="d dn">perdu</span>` : `<small>→ ${fmt(b.amt * o)}</small>`}</span>
         ${g.status === 'open' ? `<button data-cancel="${esc(b.id)}">Annuler</button>` : ''}</li>`;
-    }).join('')}</ul>` : `<p class="fine">Aucun pari pour l'instant. Touche un pays pour miser.</p>`}`;
+    }).join('')}</ul>${g.status === 'open' ? `<p class="fine">Les gains seront calculés avec les cotes au moment où les paris ferment : même règle pour tout le monde, qu'on parie tôt ou tard.</p>` : ''}` : `<p class="fine">Aucun pari pour l'instant. Touche un pays pour miser.</p>`}`;
 }
 function card(c, st, off) {
   const o = oddsOf(c.id, st), s = st.s[c.id] || 0, n = st.bettors[c.id] ? st.bettors[c.id].size : 0;
@@ -266,6 +278,7 @@ function updateSheet() {
   $('shBal').textContent = fmt(p.balance);
   const a = Math.floor(+$('amt').value || 0);
   $('shGain').textContent = fmt(a * o);
+  $('shNote').textContent = 'Avec la cote actuelle. Le gain final utilisera la cote au moment où les paris ferment : elle peut encore bouger.';
   $('quick').innerHTML = [50, 100, 250, 500].filter(v => v <= p.balance).map(v => `<button type="button" data-q="${v}">${v}</button>`).join('') +
     (p.balance > 0 ? `<button type="button" data-q="${p.balance}">Tapis</button>` : '');
   const open = g.status === 'open';
@@ -279,7 +292,7 @@ $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSh
 addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 $('betForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const id = sheetId, amt = Math.floor(+$('amt').value || 0), odds = oddsOf(id);
+  const id = sheetId, amt = Math.floor(+$('amt').value || 0);
   let why = '';
   $('betBtn').disabled = true;
   const ok = await store.tx('players/' + me, p => {
@@ -289,7 +302,7 @@ $('betForm').addEventListener('submit', async e => {
     if (amt < 1 || amt > p.balance) { why = 'Solde insuffisant.'; return; }
     p.balance -= amt;
     p.bets = p.bets || {};
-    p.bets['b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)] = {c: id, amt, odds, t: Date.now()};
+    p.bets['b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)] = {c: id, amt, t: Date.now()};
     return p;
   }).catch(err => { why = 'Erreur réseau, réessaie.'; console.error(err); return false; });
   if (ok) { closeSheet(); toastBet(); } else { $('betErr').textContent = why || 'Pari refusé, réessaie.'; updateSheet(); }
@@ -325,8 +338,8 @@ function renderAdmin(g) {
 }
 $('aResult').addEventListener('change', () => { $('aOther').hidden = $('aResult').value !== '__other'; });
 const setGame = patch => store.update(Object.fromEntries(Object.entries(patch).map(([k, v]) => ['game/' + k, v])));
-$('aOpen').addEventListener('click', () => setGame({status: 'open', result: null}));
-$('aClose').addEventListener('click', () => setGame({status: 'closed'}));
+$('aOpen').addEventListener('click', () => setGame({status: 'open', result: null, finalOdds: null}));
+$('aClose').addEventListener('click', () => setGame({status: 'closed', finalOdds: snapshotOdds(), closedAt: Date.now()}));
 $('aReveal').addEventListener('click', () => {
   const v = $('aResult').value;
   let r;
@@ -335,7 +348,9 @@ $('aReveal').addEventListener('click', () => {
     if (!name) { $('aOther').focus(); return; }
     r = {id: 'x-' + slug(name), name, flag: '🌍'};
   } else { const c = BY_ID[v]; r = {id: c.id, name: c.name, flag: c.flag}; }
-  setGame({status: 'revealed', result: r, revealedAt: Date.now()});
+  const g = game(), patch = {status: 'revealed', result: r, revealedAt: Date.now()};
+  if (g.status === 'open' || !g.finalOdds) patch.finalOdds = snapshotOdds();
+  setGame(patch);
 });
 $('aUnreveal').addEventListener('click', () => setGame({status: 'closed', result: null}));
 function excludeUpdate(id, entry) {

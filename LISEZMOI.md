@@ -38,7 +38,8 @@ Partage ce lien à la classe : chacun l'ouvre sur son téléphone.
 - **Joueurs** : prénom, puis 1 000 jetons. Toucher un pays pour miser. On peut annuler un pari tant que les paris sont ouverts.
   En se reconnectant avec le même prénom (même sur un autre téléphone), on retrouve son compte.
 - **Cotes** : la cote d'un pays baisse quand il reçoit des jetons, et celle des autres remonte un peu. Bornes : x1,2 à x50.
-  La cote est **figée au moment du pari** (comme chez un bookmaker).
+  Les gains sont calculés avec les cotes **figées au moment où l'admin ferme les paris** : même cote pour tout le monde,
+  qu'on ait parié en premier ou en dernier. Si l'admin rouvre les paris, les cotes redeviennent en direct.
 - **Admin** (onglet Admin + code) :
   - fermer ou rouvrir les paris ;
   - choisir le pays annoncé, puis **Révéler** : l'animation se lance sur tous les téléphones ouverts ;
