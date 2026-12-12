@@ -299,7 +299,16 @@ function drawMap() {
 let mapW = 0;
 const mapRO = new ResizeObserver(() => { const w = $('map').clientWidth; if (mapGeo && w && w !== mapW) { mapW = w; drawMap(); } });
 mapRO.observe($('map'));
+// Liste complète des pays misés (fonctionne même si la carte n'a pas chargé).
+function renderTop(st) {
+  const top = Object.entries(st.s).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  $('topCount').textContent = top.length ? `${top.length} pays` : '';
+  $('mapTop').innerHTML = top.length ? top.map(([id, v]) => { const k = BY_ID[id] || {name: id, flag: '🌍'};
+    return `<li><button type="button" data-sel="${esc(id)}">${k.flag} ${esc(k.name)}<small class="who-l">${whoText(id, st)}</small></button><b>${fmt(v)}</b></li>`; }).join('')
+    : '<li class="fine">Personne n\'a encore misé.</li>';
+}
 function colorMap(st = stakes()) {
+  renderTop(st);
   if (!mapGeo || !window.d3 || $('mapBox').hidden) return;
   const g = game(), vals = Object.values(st.s), max = vals.length ? Math.max(...vals) : 0;
   const interp = d3.interpolateRgbBasis(RAMP), dark = matchMedia('(prefers-color-scheme: dark)').matches;
@@ -324,12 +333,8 @@ function colorMap(st = stakes()) {
       ${s ? `<small class="who-l">${whoText(c.id, st)}</small>` : ''}</div>
       ${exd ? '<span class="fine">Exclu des paris</span>' : `<button class="btn" data-bet="${c.id}">Miser · ${fmtOdds(oddsOf(c.id, st))}</button>`}</div>`;
   }
-  const top = Object.entries(st.s).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  $('mapTop').innerHTML = top.length ? top.map(([id, v]) => { const k = BY_ID[id] || {name: id, flag: '🌍'};
-    return `<li><button type="button" data-sel="${esc(id)}">${k.flag} ${esc(k.name)}</button><b>${fmt(v)}</b></li>`; }).join('')
-    : '<li class="fine">Personne n\'a encore misé.</li>';
 }
-$('mapTop').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { mapSel = b.dataset.sel; colorMap(); } });
+$('mapTop').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (!b) return; if (!mapGeo) return openSheet(b.dataset.sel); mapSel = b.dataset.sel; colorMap(); });
 function renderResult(g) {
   const el = $('result');
   if (g.status !== 'revealed' || !g.result) {

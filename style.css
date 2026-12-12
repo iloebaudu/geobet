@@ -201,6 +201,7 @@ label{display:block;font-weight:800;font-size:14px;margin:12px 0 6px}
 .toplist li::before{content:counter(t);font:400 20px Anton,sans-serif;width:24px;color:var(--hot)}
 .toplist li button{flex:1;text-align:left;background:none;border:0;color:var(--ink);font-size:16px;cursor:pointer;min-height:40px;padding:0}
 .toplist li b{font:400 20px Anton,sans-serif}
+.toplist li button small{display:block;font-size:12px;margin-top:2px}
 .toplist li.fine::before{content:none}
 
 /* qui a misé quoi */
