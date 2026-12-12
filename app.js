@@ -14,14 +14,14 @@ const COUNTRIES = [
   ['chine','Chine','🇨🇳',20,'out'], ['mexique','Mexique','🇲🇽',14,'out'], ['indonesie','Indonésie','🇮🇩',15,'out'],
   ['nigeria','Nigeria','🇳🇬',16,'out'], ['soudan','Soudan','🇸🇩',14,'out'], ['kazakhstan','Kazakhstan','🇰🇿',22,'out'],
   ['armenie','Arménie','🇦🇲',18,'out'], ['azerbaidjan','Azerbaïdjan','🇦🇿',18,'out'], ['libye','Libye','🇱🇾',16,'out'],
-  ['yemen','Yémen','🇾🇪',32,'fallen'], ['turquie','Turquie','🇹🇷',35,'fallen']
+  ['yemen','Yémen','🇾🇪',32,'fallen'], ['turquie','Turquie','🇹🇷',35,'fallen'],
+  ['coree_sud','Corée du Sud','🇰🇷',42,'studied'], ['singapour','Singapour','🇸🇬',42,'studied'],
+  ['iran','Iran','🇮🇷',42,'studied'], ['russie','Russie','🇷🇺',42,'studied']
 ].map(([id, name, flag, base, group]) => ({id, name, flag, base, group}));
 const BY_ID = Object.fromEntries(COUNTRIES.map(c => [c.id, c]));
-const DEFAULT_EXCLUDED = {
-  coree_sud: {name: 'Corée du Sud', flag: '🇰🇷'}, singapour: {name: 'Singapour', flag: '🇸🇬'},
-  iran: {name: 'Iran', flag: '🇮🇷'}, russie: {name: 'Russie', flag: '🇷🇺'}
-};
-const GROUP_TAG = {fav: ['Favori', 'fav'], pro: ['Probable', ''], out: ['Outsider', 'out'], fallen: ['Déjà tombé', '']};
+// Aucun pays exclu par défaut : les pays étudiés en cours restent pariables, avec une cote très haute.
+const DEFAULT_EXCLUDED = {};
+const GROUP_TAG = {fav: ['Favori', 'fav'], pro: ['Probable', ''], out: ['Outsider', 'out'], fallen: ['Déjà tombé', ''], studied: ['Étudié en cours', '']};
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -165,15 +165,18 @@ function card(c, st, off) {
   if (off) return `<div class="c"><span class="flag">${c.flag}</span><span class="nm"><b>${esc(c.name)}</b></span><span class="odds">étudié en cours</span></div>`;
   return `<button class="c${hasMe ? ' hasme' : ''}" data-bet="${c.id}">
     <span class="flag">${c.flag}</span>
-    <span class="nm"><b>${esc(c.name)}${c.group !== 'fallen' ? `<span class="tag ${tc}">${tl}</span>` : ''}</b>
+    <span class="nm"><b>${esc(c.name)}${!['fallen', 'studied'].includes(c.group) ? `<span class="tag ${tc}">${tl}</span>` : ''}</b>
       <small>${s ? `${fmt(s)} jetons misés · ${n} parieur${n > 1 ? 's' : ''}` : 'Aucune mise'}</small></span>
     <span class="odds">${fmtOdds(o)}${f ? `<i class="${f.dir}">${f.dir === 'dn' ? '▼' : '▲'}</i>` : ''}</span></button>`;
 }
 function renderLists(g, st) {
-  const live = pariables().filter(c => c.group !== 'fallen').sort((a, b) => oddsOf(a.id, st) - oddsOf(b.id, st));
+  const live = pariables().filter(c => !['fallen', 'studied'].includes(c.group)).sort((a, b) => oddsOf(a.id, st) - oddsOf(b.id, st));
   $('list').innerHTML = live.map(c => card(c, st)).join('');
   const fallen = pariables().filter(c => c.group === 'fallen');
   $('fallen').innerHTML = fallen.length ? fallen.map(c => card(c, st)).join('') : '<p class="empty">Aucun.</p>';
+  const studied = pariables().filter(c => c.group === 'studied');
+  $('studied').innerHTML = studied.length ? studied.map(c => card(c, st)).join('') : '<p class="empty">Aucun.</p>';
+  $('exHead').hidden = !Object.keys(g.excluded).length;
   $('excluded').innerHTML = Object.entries(g.excluded).map(([id, e]) => card({id, name: e.name, flag: e.flag || '🌍'}, st, true)).join('');
 }
 function renderResult(g) {
@@ -431,7 +434,7 @@ function step() {
 }
 
 /* ---------- démarrage ---------- */
-$('heroFlags').innerHTML = COUNTRIES.filter(c => c.group !== 'fallen').slice(0, 24).map((c, k) => `<span style="animation-delay:${k * 30}ms">${c.flag}</span>`).join('');
+$('heroFlags').innerHTML = COUNTRIES.filter(c => !['fallen', 'studied'].includes(c.group)).slice(0, 24).map((c, k) => `<span style="animation-delay:${k * 30}ms">${c.flag}</span>`).join('');
 setInterval(() => { if (Object.keys(oddsFlash).length) { oddsFlash = Object.fromEntries(Object.entries(oddsFlash).filter(([, f]) => Date.now() - f.t < 4000)); renderLists(game(), stakes()); } }, 2000);
 
 async function start() {
