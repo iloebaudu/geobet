@@ -82,6 +82,7 @@ label{display:block;font-weight:800;font-size:14px;margin:12px 0 6px}
 .tag{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;background:var(--yel);color:#141414;margin-left:6px;vertical-align:2px}
 .tag.fav{background:var(--hot);color:#fff}
 .tag.out{background:var(--blue);color:#fff}
+.tag.talk{background:transparent;color:var(--ink);border:1px solid var(--mute)}
 .odds{font:400 26px/1 Anton,sans-serif;background:#141414;color:var(--yel);padding:8px 10px;border-radius:10px;min-width:78px;text-align:center;position:relative}
 .odds i{position:absolute;top:-8px;right:-6px;font-style:normal;font-size:12px;font-family:Archivo,sans-serif;font-weight:800;padding:1px 5px;border-radius:6px;animation:pop .3s}
 .odds i.dn{background:var(--hot);color:#fff}

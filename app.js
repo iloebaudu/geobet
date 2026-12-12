@@ -18,6 +18,8 @@ const COUNTRIES = [
   ['coree_sud','Corée du Sud','🇰🇷',42,'studied'], ['singapour','Singapour','🇸🇬',42,'studied'],
   ['iran','Iran','🇮🇷',42,'studied'], ['russie','Russie','🇷🇺',42,'studied']
 ].map(([id, name, flag, base, group]) => ({id, name, flag, base, group}));
+// Pays déjà évoqués en cours (sans y avoir été étudiés en détail) : simple mention sur la carte.
+const TALKED = ['irak', 'japon', 'arabie', 'chine'];
 const BY_ID = Object.fromEntries(COUNTRIES.map(c => [c.id, c]));
 // Aucun pays exclu par défaut : les pays étudiés en cours restent pariables, avec une cote très haute.
 const DEFAULT_EXCLUDED = {};
@@ -165,7 +167,7 @@ function card(c, st, off) {
   if (off) return `<div class="c"><span class="flag">${c.flag}</span><span class="nm"><b>${esc(c.name)}</b></span><span class="odds">étudié en cours</span></div>`;
   return `<button class="c${hasMe ? ' hasme' : ''}" data-bet="${c.id}">
     <span class="flag">${c.flag}</span>
-    <span class="nm"><b>${esc(c.name)}${!['fallen', 'studied'].includes(c.group) ? `<span class="tag ${tc}">${tl}</span>` : ''}</b>
+    <span class="nm"><b>${esc(c.name)}${!['fallen', 'studied'].includes(c.group) ? `<span class="tag ${tc}">${tl}</span>` : ''}${TALKED.includes(c.id) ? '<span class="tag talk">Évoqué en cours</span>' : ''}</b>
       <small>${s ? `${fmt(s)} jetons misés · ${n} parieur${n > 1 ? 's' : ''}` : 'Aucune mise'}</small></span>
     <span class="odds">${fmtOdds(o)}${f ? `<i class="${f.dir}">${f.dir === 'dn' ? '▼' : '▲'}</i>` : ''}</span></button>`;
 }
