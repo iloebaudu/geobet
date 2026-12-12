@@ -127,12 +127,25 @@ const isExcluded = id => !!game().excluded[id];
 const pariables = () => COUNTRIES.filter(c => !isExcluded(c.id));
 function bets(p) { return Object.entries((p && p.bets) || {}).map(([id, b]) => ({id, ...b})); }
 function stakes() {
-  const s = {}; let total = 0, bettors = {};
+  const s = {}, who = {}; let total = 0, bettors = {};
   for (const p of Object.values(players)) for (const b of bets(p)) {
     s[b.c] = (s[b.c] || 0) + b.amt; total += b.amt;
     (bettors[b.c] ||= new Set()).add(p.name);
+    const w = (who[b.c] ||= {}); w[p.name] = (w[p.name] || 0) + b.amt;
   }
-  return {s, total, bettors};
+  return {s, total, bettors, who};
+}
+// « Qui a misé quoi » sur un pays : « Matthias 650 · Iloé 100 », du plus gros au plus petit.
+function whoText(id, st) {
+  const w = Object.entries(st.who[id] || {}).sort((a, b) => b[1] - a[1]);
+  return w.length ? w.map(([n, a]) => `${esc(n)} ${fmt(a)}`).join(' · ') : '';
+}
+// Mises d'un joueur regroupées par pays : « 🇪🇬 650 · 🇮🇳 250 ».
+function playerBetsText(p) {
+  const m = {};
+  for (const b of bets(p)) m[b.c] = (m[b.c] || 0) + b.amt;
+  return Object.entries(m).sort((a, b) => b[1] - a[1])
+    .map(([c, a]) => { const k = BY_ID[c] || {name: c, flag: '🌍'}; return `<span title="${esc(k.name)}">${k.flag} ${fmt(a)}</span>`; }).join(' · ');
 }
 // Cote en direct : la cote de départ baisse quand un pays attire les jetons,
 // et remonte un peu pour les autres quand le pot grossit.
@@ -307,7 +320,8 @@ function colorMap(st = stakes()) {
   else {
     const s = st.s[c.id] || 0, n = st.bettors[c.id] ? st.bettors[c.id].size : 0, exd = isExcluded(c.id);
     $('mapInfo').innerHTML = `<div class="mi"><span class="flag">${c.flag}</span><div class="grow"><b>${esc(c.name)}</b>
-      <small>${s ? `${fmt(s)} jetons misés · ${n} parieur${n > 1 ? 's' : ''}` : 'Aucune mise pour l\'instant'}</small></div>
+      <small>${s ? `${fmt(s)} jetons misés · ${n} parieur${n > 1 ? 's' : ''}` : 'Aucune mise pour l\'instant'}</small>
+      ${s ? `<small class="who-l">${whoText(c.id, st)}</small>` : ''}</div>
       ${exd ? '<span class="fine">Exclu des paris</span>' : `<button class="btn" data-bet="${c.id}">Miser · ${fmtOdds(oddsOf(c.id, st))}</button>`}</div>`;
   }
   const top = Object.entries(st.s).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
@@ -338,7 +352,8 @@ function renderBoard(g) {
   $('board').innerHTML = rows.length ? rows.map(({k, p, v}) => {
     const d = v - START;
     return `<li class="${k === me ? 'me' : ''}"><span class="grow"><b>${esc(p.name)}</b>
-      <small>${g.status === 'revealed' ? `<span class="d ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d)}</span> sur la manche` : `${fmt(staked(p))} en jeu`}</small></span>
+      <small>${g.status === 'revealed' ? `<span class="d ${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${fmt(d)}</span> sur la manche` : `${fmt(staked(p))} en jeu`}</small>
+      ${bets(p).length ? `<small class="pb">${playerBetsText(p)}</small>` : ''}</span>
       <b class="v">${fmt(v)}</b></li>`;
   }).join('') : '<li class="empty" style="display:block">Personne n\'a encore rejoint la partie.</li>';
 }
@@ -398,6 +413,9 @@ function updateSheet() {
   const o = oddsOf(sheetId), st = stakes();
   $('shFlag').textContent = c.flag; $('shName').textContent = c.name; $('shOdds').textContent = fmtOdds(o);
   $('shInfo').textContent = `${fmt(st.s[sheetId] || 0)} jetons déjà misés`;
+  const wt = whoText(sheetId, st);
+  $('shWho').hidden = !wt;
+  $('shWho').innerHTML = wt ? `Qui a misé : ${wt}` : '';
   $('shBal').textContent = fmt(p.balance);
   const a = Math.floor(+$('amt').value || 0);
   $('shGain').textContent = fmt(a * o);
