@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GéoBet – paris de la classe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#paris">Géo<b>Bet</b><small>Contrôle de géopolitique · lundi</small></a>
+  <button id="me" class="me" hidden></button>
+</header>
+<div id="banner" class="banner" hidden></div>
+
+<main>
+  <section id="v-home" class="view">
+    <div class="hero">
+      <div class="flags" id="heroFlags" aria-hidden="true"></div>
+      <h1>Quel pays va tomber lundi&nbsp;?</h1>
+      <p>Le prof annonce un seul pays, toute la classe compose dessus. Parie avant lui.</p>
+      <form id="joinForm" class="join">
+        <label for="name">Ton prénom</label>
+        <div class="row">
+          <input id="name" maxlength="20" autocomplete="given-name" placeholder="ex. Léa" required>
+          <button class="btn" id="joinBtn" disabled>Chargement…</button>
+        </div>
+        <p class="fine">Tu reçois 1&nbsp;000 jetons fictifs. Aucun argent réel. Deux élèves avec le même prénom&nbsp;? Ajoutez l'initiale du nom.</p>
+      </form>
+    </div>
+  </section>
+
+  <section id="v-bets" class="view" hidden>
+    <div class="status" id="status"></div>
+    <div class="card mine" id="mine"></div>
+    <h2>Pays pariables <span class="sub">cotes en direct</span></h2>
+    <div id="list" class="list"></div>
+    <h2>Déjà tombés <span class="sub">Yémen et Turquie, peu de chances qu'il les redonne</span></h2>
+    <div id="fallen" class="list"></div>
+    <h2>Étudiés en cours <span class="sub">exclus des paris</span></h2>
+    <div id="excluded" class="list off"></div>
+  </section>
+
+  <section id="v-result" class="view" hidden>
+    <div id="result"></div>
+  </section>
+
+  <section id="v-board" class="view" hidden>
+    <h2>Classement</h2>
+    <ol id="board" class="board"></ol>
+  </section>
+
+  <section id="v-admin" class="view" hidden>
+    <form id="adminLogin" class="card">
+      <h2>Mode admin</h2>
+      <label for="code">Code admin</label>
+      <div class="row"><input id="code" type="password" autocomplete="off"><button class="btn">Entrer</button></div>
+      <p class="err" id="codeErr"></p>
+    </form>
+    <div id="adminPanel" hidden>
+      <div class="card">
+        <h3>Paris</h3>
+        <p id="aStatus"></p>
+        <div class="row wrap">
+          <button class="btn" id="aOpen">Ouvrir les paris</button>
+          <button class="btn dark" id="aClose">Fermer les paris</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Pays annoncé par le prof</h3>
+        <label for="aResult">Pays</label>
+        <select id="aResult"></select>
+        <input id="aOther" placeholder="Nom du pays (autre)" hidden>
+        <div class="row wrap">
+          <button class="btn hot" id="aReveal">Révéler à toute la classe</button>
+          <button class="btn ghost" id="aUnreveal">Annuler la révélation</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Pays étudiés en cours (exclus)</h3>
+        <ul id="aExcluded" class="chips"></ul>
+        <label for="aExSel">Exclure un pays de la liste</label>
+        <div class="row"><select id="aExSel"></select><button class="btn dark" id="aExAdd">Exclure</button></div>
+        <label for="aExNew">… ou un autre pays</label>
+        <div class="row"><input id="aExNew" placeholder="ex. Vietnam"><button class="btn dark" id="aExNewAdd">Ajouter</button></div>
+        <p class="fine">Les mises déjà placées sur un pays exclu sont remboursées.</p>
+      </div>
+      <div class="card">
+        <h3>Réinitialiser</h3>
+        <div class="row wrap">
+          <button class="btn dark" id="aRound" data-confirm>Nouvelle manche (soldes conservés)</button>
+          <button class="btn hot" id="aWipe" data-confirm>Tout effacer (joueurs compris)</button>
+        </div>
+        <p class="fine">Nouvelle manche : les gains sont encaissés, les paris remis à zéro. Appuie deux fois pour confirmer.</p>
+      </div>
+      <button class="btn ghost" id="aLogout">Quitter le mode admin</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" id="tabs" hidden>
+  <a href="#paris">Paris</a>
+  <a href="#resultat">Résultat</a>
+  <a href="#classement">Classement</a>
+  <a href="#admin">Admin</a>
+</nav>
+
+<div class="sheet" id="sheet" hidden>
+  <form class="sheet-in" id="betForm">
+    <button type="button" class="x" id="sheetX" aria-label="Fermer">×</button>
+    <div class="sh-head"><span class="flag" id="shFlag"></span><div><b id="shName"></b><span id="shInfo"></span></div><span class="odds" id="shOdds"></span></div>
+    <label for="amt">Mise (solde : <span id="shBal"></span>)</label>
+    <input id="amt" type="number" inputmode="numeric" min="1" step="1">
+    <div class="quick" id="quick"></div>
+    <p class="gain">Gain potentiel : <b id="shGain">0</b> jetons</p>
+    <p class="err" id="betErr"></p>
+    <button class="btn hot big" id="betBtn">Miser</button>
+  </form>
+</div>
+
+<div class="reveal" id="reveal" hidden>
+  <p class="r-top" id="rTop">Le prof annonce…</p>
+  <div class="slot"><span class="flag" id="rFlag"></span><b id="rName"></b></div>
+  <p class="r-msg" id="rMsg"></p>
+  <button class="btn" id="rBtn" hidden>Voir les résultats</button>
+</div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
