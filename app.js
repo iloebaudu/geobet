@@ -5,20 +5,20 @@ const START = 1000, MIN_ODDS = 1.2, MAX_ODDS = 50;
 
 // id, nom, drapeau, cote de départ, groupe
 const COUNTRIES = [
-  ['irak','Irak','🇮🇶',3.0,'fav'], ['israel','Israël','🇮🇱',4.0,'fav'], ['ukraine','Ukraine','🇺🇦',4.5,'fav'],
-  ['arabie','Arabie saoudite','🇸🇦',5.0,'fav'], ['inde','Inde','🇮🇳',5.5,'fav'], ['pakistan','Pakistan','🇵🇰',5.5,'fav'],
+  ['irak','Irak','🇮🇶',8,'pro'], ['israel','Israël','🇮🇱',4.0,'fav'], ['ukraine','Ukraine','🇺🇦',4.5,'fav'],
+  ['arabie','Arabie saoudite','🇸🇦',10,'pro'], ['inde','Inde','🇮🇳',5.5,'fav'], ['pakistan','Pakistan','🇵🇰',5.5,'fav'],
   ['egypte','Égypte','🇪🇬',5.0,'fav'], ['syrie','Syrie','🇸🇾',4.5,'fav'], ['afghanistan','Afghanistan','🇦🇫',6.0,'fav'],
-  ['japon','Japon','🇯🇵',9,'pro'], ['bresil','Brésil','🇧🇷',8,'pro'], ['venezuela','Venezuela','🇻🇪',8,'pro'],
+  ['japon','Japon','🇯🇵',15,'out'], ['bresil','Brésil','🇧🇷',8,'pro'], ['venezuela','Venezuela','🇻🇪',8,'pro'],
   ['algerie','Algérie','🇩🇿',9,'pro'], ['mali','Mali','🇲🇱',10,'pro'], ['ethiopie','Éthiopie','🇪🇹',11,'pro'],
   ['taiwan','Taïwan','🇹🇼',7,'pro'], ['coree_nord','Corée du Nord','🇰🇵',8,'pro'], ['liban','Liban','🇱🇧',7,'pro'],
-  ['chine','Chine','🇨🇳',20,'out'], ['mexique','Mexique','🇲🇽',14,'out'], ['indonesie','Indonésie','🇮🇩',15,'out'],
+  ['chine','Chine','🇨🇳',25,'out'], ['mexique','Mexique','🇲🇽',14,'out'], ['indonesie','Indonésie','🇮🇩',15,'out'],
   ['nigeria','Nigeria','🇳🇬',16,'out'], ['soudan','Soudan','🇸🇩',14,'out'], ['kazakhstan','Kazakhstan','🇰🇿',22,'out'],
   ['armenie','Arménie','🇦🇲',18,'out'], ['azerbaidjan','Azerbaïdjan','🇦🇿',18,'out'], ['libye','Libye','🇱🇾',16,'out'],
   ['yemen','Yémen','🇾🇪',32,'fallen'], ['turquie','Turquie','🇹🇷',35,'fallen'],
   ['coree_sud','Corée du Sud','🇰🇷',42,'studied'], ['singapour','Singapour','🇸🇬',42,'studied'],
   ['iran','Iran','🇮🇷',42,'studied'], ['russie','Russie','🇷🇺',42,'studied']
 ].map(([id, name, flag, base, group]) => ({id, name, flag, base, group}));
-// Pays déjà évoqués en cours (sans y avoir été étudiés en détail) : simple mention sur la carte.
+// Pays déjà évoqués en cours : mention sur la carte et cote de départ remontée (moins probables).
 const TALKED = ['irak', 'japon', 'arabie', 'chine'];
 const BY_ID = Object.fromEntries(COUNTRIES.map(c => [c.id, c]));
 // Aucun pays exclu par défaut : les pays étudiés en cours restent pariables, avec une cote très haute.
