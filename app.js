@@ -24,16 +24,33 @@ const CC = {irak:'IQ', israel:'IL', ukraine:'UA', arabie:'SA', inde:'IN', pakist
   afghanistan:'AF', japon:'JP', bresil:'BR', venezuela:'VE', algerie:'DZ', mali:'ML', ethiopie:'ET', taiwan:'TW',
   coree_nord:'KP', liban:'LB', chine:'CN', mexique:'MX', indonesie:'ID', nigeria:'NG', soudan:'SD', kazakhstan:'KZ',
   armenie:'AM', azerbaidjan:'AZ', libye:'LY', yemen:'YE', turquie:'TR', coree_sud:'KR', singapour:'SG', iran:'IR', russie:'RU'};
-// Pays souvent dans l'actualité géopolitique : cote un peu moins haute que les autres.
-const NOTABLE = ['US','PS','GL','EH','CD','SO','MM','SS','HT','NE','BF','BY','GE','RS','XK','CU','CO','AR','ZA','PH','VN','QA','AE','JO'];
-const OTHER_BASE = 40, NOTABLE_BASE = 25;
+// Cote de départ des autres pays selon leur poids géopolitique : plus un pays pèse
+// (puissance, conflit, tension régionale), plus il a de chances d'être donné, donc plus sa cote est basse.
+const OTHER_TIERS = {
+  12: 'PS',
+  15: 'US',
+  18: 'CD GL ZA VN QA AE MA',
+  20: 'MM SO NE BF BY CU GB DE PH JO EH RW',
+  22: 'HT GE RS XK CO CA AU AR TN PL BD TD KE CF DJ MD SS',
+  25: 'FR TH ER MZ CM SN CI OM KW CY GR IT ES HU LT LV EE FI DK UZ MY EC NI PA GY BA UG',
+  28: 'LK GH AO BH RO SE NO TM TJ KG CL PE BO SV TZ',
+  30: 'MN NP KH NZ GT HN BE NL GN MR',
+  32: 'IS CH LA TL PG UY PY DO ZW MG BI GA CG BJ AT IE PT CZ SK HR ME MK AL BG',
+  35: 'BT BN SR JM GQ SL LR TG ZM SI VA',
+  38: 'MT GW BW NA MW',
+  42: 'FJ TT CV SC MV LS SZ BZ',
+  45: 'MC SM AD LI NR PW MH FM KI TO WS VU SB KN LC VC AG DM GD BB ST'
+};
+const OTHER_BASE = 40; // pays non listés ci-dessus (Luxembourg, Gambie, Comores, Maurice, Tuvalu, Bahamas…)
+const OTHER_ODDS = {};
+for (const [o, list] of Object.entries(OTHER_TIERS)) for (const cc of list.split(' ')) OTHER_ODDS[cc] = +o;
 const flagOf = cc => String.fromCodePoint(...[...cc].map(ch => 127397 + ch.charCodeAt(0)));
 {
   const world = window.WORLD || [], numOf = Object.fromEntries(world.map(([cc, num]) => [cc, num]));
   for (const c of COUNTRIES) { c.cc = CC[c.id]; c.num = numOf[c.cc] || ''; }
   const known = new Set(Object.values(CC));
   for (const [cc, num, name] of world) if (!known.has(cc))
-    COUNTRIES.push({id: cc.toLowerCase(), name, flag: flagOf(cc), base: NOTABLE.includes(cc) ? NOTABLE_BASE : OTHER_BASE, group: 'other', cc, num});
+    COUNTRIES.push({id: cc.toLowerCase(), name, flag: flagOf(cc), base: OTHER_ODDS[cc] || OTHER_BASE, group: 'other', cc, num});
 }
 const MAIN = ['fav', 'pro', 'out'];
 // Pays déjà évoqués en cours : mention sur la carte et cote de départ remontée (moins probables).
@@ -215,7 +232,7 @@ function renderLists(g, st) {
   let n = sec('list', pa.filter(c => MAIN.includes(c.group)).sort((a, b) => oddsOf(a.id, st) - oddsOf(b.id, st)));
   n += sec('fallen', pa.filter(c => c.group === 'fallen'));
   n += sec('studied', pa.filter(c => c.group === 'studied'));
-  n += sec('others', pa.filter(c => c.group === 'other').sort((a, b) => (st.s[b.id] || 0) - (st.s[a.id] || 0) || a.name.localeCompare(b.name, 'fr')));
+  n += sec('others', pa.filter(c => c.group === 'other').sort((a, b) => oddsOf(a.id, st) - oddsOf(b.id, st) || a.name.localeCompare(b.name, 'fr')));
   n += sec('excluded', Object.entries(g.excluded).map(([id, e]) => ({id, name: e.name, flag: e.flag || '🌍'})).filter(ok), true);
   $('noMatch').hidden = !query || n > 0;
   colorMap(st);

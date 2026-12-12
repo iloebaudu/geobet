@@ -38,7 +38,7 @@ Partage ce lien à la classe : chacun l'ouvre sur son téléphone.
 - **Joueurs** : prénom, puis 1 000 jetons. Toucher un pays pour miser. On peut annuler un pari tant que les paris sont ouverts.
   En se reconnectant avec le même prénom (même sur un autre téléphone), on retrouve son compte.
 - **Pays** : les 199 pays du monde sont pariables (membres de l'ONU + Taïwan, Palestine, Kosovo, Sahara occidental,
-  Vatican, Groenland). Ceux hors pronostic démarrent à x40 (x25 pour ceux souvent dans l'actualité). Barre de recherche dans la liste.
+  Vatican, Groenland). Ceux hors pronostic ont une cote de départ selon leur poids géopolitique (de x12 pour la Palestine à x45 pour les micro-États). Barre de recherche dans la liste.
 - **Carte** : bouton « Carte » sur l'écran des paris. Plus un pays a reçu de jetons, plus il est foncé (jaune → rose → bordeaux).
   Toucher un pays affiche ses mises et permet de parier. Les tout petits pays n'apparaissent que dans la liste.
 - **Cotes** : la cote d'un pays baisse quand il reçoit des jetons, et celle des autres remonte un peu. Bornes : x1,2 à x50.
@@ -60,7 +60,7 @@ Partage ce lien à la classe : chacun l'ouvre sur son téléphone.
 - `config.js` : config Firebase et code admin
 - `countries-data.js` : liste des pays du monde (code ISO, code carte, nom français)
 
-Pour modifier les cotes de départ : tableau `COUNTRIES` (pays du pronostic), `NOTABLE`, `NOTABLE_BASE` et `OTHER_BASE` en haut de `app.js`.
+Pour modifier les cotes de départ : tableau `COUNTRIES` (pays du pronostic), `OTHER_TIERS` (autres pays, par code ISO) et `OTHER_BASE` en haut de `app.js`.
 
 Après une modification, change le numéro `?v=` des fichiers dans `index.html` : les téléphones chargent alors
 tout de suite la nouvelle version au lieu de garder l'ancienne en cache.
