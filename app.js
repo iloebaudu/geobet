@@ -145,7 +145,7 @@ function playerBetsText(p) {
   const m = {};
   for (const b of bets(p)) m[b.c] = (m[b.c] || 0) + b.amt;
   return Object.entries(m).sort((a, b) => b[1] - a[1])
-    .map(([c, a]) => { const k = BY_ID[c] || {name: c, flag: '🌍'}; return `<span title="${esc(k.name)}">${k.flag} ${fmt(a)}</span>`; }).join(' · ');
+    .map(([c, a]) => { const k = BY_ID[c] || {name: c, flag: '🌍'}; return `<span class="fl" tabindex="0" data-n="${esc(k.name)}" aria-label="${esc(k.name)} : ${fmt(a)} jetons">${k.flag} ${fmt(a)}</span>`; }).join(' · ');
 }
 // Cote en direct : la cote de départ baisse quand un pays attire les jetons,
 // et remonte un peu pour les autres quand le pot grossit.

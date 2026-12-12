@@ -206,3 +206,7 @@ label{display:block;font-weight:800;font-size:14px;margin:12px 0 6px}
 /* qui a misé quoi */
 .board li small.pb{display:flex;flex-wrap:wrap;gap:2px 8px;margin-top:2px;color:var(--ink)}
 .who-l{color:var(--ink)!important;font-weight:600}
+
+/* nom du pays au survol (ou au toucher) d'un drapeau du classement */
+.fl{position:relative;cursor:help;border-radius:4px}
+.fl:hover::after,.fl:focus::after{content:attr(data-n);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#141414;color:var(--yel);border:1px solid var(--yel);padding:3px 8px;border-radius:6px;white-space:nowrap;font:600 12px Archivo,sans-serif;z-index:10;pointer-events:none}
