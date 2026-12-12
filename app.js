@@ -18,9 +18,28 @@ const COUNTRIES = [
   ['coree_sud','Corée du Sud','🇰🇷',42,'studied'], ['singapour','Singapour','🇸🇬',42,'studied'],
   ['iran','Iran','🇮🇷',42,'studied'], ['russie','Russie','🇷🇺',42,'studied']
 ].map(([id, name, flag, base, group]) => ({id, name, flag, base, group}));
+
+// Tous les autres pays du monde (countries-data.js), pariables avec une grosse cote.
+const CC = {irak:'IQ', israel:'IL', ukraine:'UA', arabie:'SA', inde:'IN', pakistan:'PK', egypte:'EG', syrie:'SY',
+  afghanistan:'AF', japon:'JP', bresil:'BR', venezuela:'VE', algerie:'DZ', mali:'ML', ethiopie:'ET', taiwan:'TW',
+  coree_nord:'KP', liban:'LB', chine:'CN', mexique:'MX', indonesie:'ID', nigeria:'NG', soudan:'SD', kazakhstan:'KZ',
+  armenie:'AM', azerbaidjan:'AZ', libye:'LY', yemen:'YE', turquie:'TR', coree_sud:'KR', singapour:'SG', iran:'IR', russie:'RU'};
+// Pays souvent dans l'actualité géopolitique : cote un peu moins haute que les autres.
+const NOTABLE = ['US','PS','GL','EH','CD','SO','MM','SS','HT','NE','BF','BY','GE','RS','XK','CU','CO','AR','ZA','PH','VN','QA','AE','JO'];
+const OTHER_BASE = 40, NOTABLE_BASE = 25;
+const flagOf = cc => String.fromCodePoint(...[...cc].map(ch => 127397 + ch.charCodeAt(0)));
+{
+  const world = window.WORLD || [], numOf = Object.fromEntries(world.map(([cc, num]) => [cc, num]));
+  for (const c of COUNTRIES) { c.cc = CC[c.id]; c.num = numOf[c.cc] || ''; }
+  const known = new Set(Object.values(CC));
+  for (const [cc, num, name] of world) if (!known.has(cc))
+    COUNTRIES.push({id: cc.toLowerCase(), name, flag: flagOf(cc), base: NOTABLE.includes(cc) ? NOTABLE_BASE : OTHER_BASE, group: 'other', cc, num});
+}
+const MAIN = ['fav', 'pro', 'out'];
 // Pays déjà évoqués en cours : mention sur la carte et cote de départ remontée (moins probables).
 const TALKED = ['irak', 'japon', 'arabie', 'chine'];
 const BY_ID = Object.fromEntries(COUNTRIES.map(c => [c.id, c]));
+const BY_NUM = Object.fromEntries(COUNTRIES.filter(c => c.num).map(c => [c.num, c]));
 // Aucun pays exclu par défaut : les pays étudiés en cours restent pariables, avec une cote très haute.
 const DEFAULT_EXCLUDED = {};
 const GROUP_TAG = {fav: ['Favori', 'fav'], pro: ['Probable', ''], out: ['Outsider', 'out'], fallen: ['Déjà tombé', ''], studied: ['Étudié en cours', '']};
@@ -179,20 +198,107 @@ function card(c, st, off) {
   if (off) return `<div class="c"><span class="flag">${c.flag}</span><span class="nm"><b>${esc(c.name)}</b></span><span class="odds">étudié en cours</span></div>`;
   return `<button class="c${hasMe ? ' hasme' : ''}" data-bet="${c.id}">
     <span class="flag">${c.flag}</span>
-    <span class="nm"><b>${esc(c.name)}${!['fallen', 'studied'].includes(c.group) ? `<span class="tag ${tc}">${tl}</span>` : ''}${TALKED.includes(c.id) ? '<span class="tag talk">Évoqué en cours</span>' : ''}</b>
+    <span class="nm"><b>${esc(c.name)}${MAIN.includes(c.group) ? `<span class="tag ${tc}">${tl}</span>` : ''}${TALKED.includes(c.id) ? '<span class="tag talk">Évoqué en cours</span>' : ''}</b>
       <small>${s ? `${fmt(s)} jetons misés · ${n} parieur${n > 1 ? 's' : ''}` : 'Aucune mise'}</small></span>
     <span class="odds">${fmtOdds(o)}${f ? `<i class="${f.dir}">${f.dir === 'dn' ? '▼' : '▲'}</i>` : ''}</span></button>`;
 }
+let query = '';
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 function renderLists(g, st) {
-  const live = pariables().filter(c => !['fallen', 'studied'].includes(c.group)).sort((a, b) => oddsOf(a.id, st) - oddsOf(b.id, st));
-  $('list').innerHTML = live.map(c => card(c, st)).join('');
-  const fallen = pariables().filter(c => c.group === 'fallen');
-  $('fallen').innerHTML = fallen.length ? fallen.map(c => card(c, st)).join('') : '<p class="empty">Aucun.</p>';
-  const studied = pariables().filter(c => c.group === 'studied');
-  $('studied').innerHTML = studied.length ? studied.map(c => card(c, st)).join('') : '<p class="empty">Aucun.</p>';
-  $('exHead').hidden = !Object.keys(g.excluded).length;
-  $('excluded').innerHTML = Object.entries(g.excluded).map(([id, e]) => card({id, name: e.name, flag: e.flag || '🌍'}, st, true)).join('');
+  const ok = c => !query || norm(c.name).includes(query);
+  const pa = pariables().filter(ok);
+  const sec = (id, arr, off) => {
+    $(id).innerHTML = arr.map(c => card(c, st, off)).join('');
+    $(id).closest('.grp').hidden = !arr.length;
+    return arr.length;
+  };
+  let n = sec('list', pa.filter(c => MAIN.includes(c.group)).sort((a, b) => oddsOf(a.id, st) - oddsOf(b.id, st)));
+  n += sec('fallen', pa.filter(c => c.group === 'fallen'));
+  n += sec('studied', pa.filter(c => c.group === 'studied'));
+  n += sec('others', pa.filter(c => c.group === 'other').sort((a, b) => (st.s[b.id] || 0) - (st.s[a.id] || 0) || a.name.localeCompare(b.name, 'fr')));
+  n += sec('excluded', Object.entries(g.excluded).map(([id, e]) => ({id, name: e.name, flag: e.flag || '🌍'})).filter(ok), true);
+  $('noMatch').hidden = !query || n > 0;
+  colorMap(st);
 }
+$('search').addEventListener('input', () => { query = norm($('search').value.trim()); renderLists(game(), stakes()); });
+
+/* ---------- carte ---------- */
+const RAMP = ['#fff1a8', '#ffd60a', '#ff9f1c', '#ff2e63', '#8f0d3f'];
+let mode = ls.get('geobet_mode') === 'map' ? 'map' : 'list', mapGeo = null, mapLoad = null, mapSel = null;
+function setMode(m) {
+  mode = m; ls.set('geobet_mode', m);
+  $('mList').classList.toggle('on', m === 'list'); $('mMap').classList.toggle('on', m === 'map');
+  $('listsBox').hidden = m !== 'list'; $('mapBox').hidden = m !== 'map';
+  if (m === 'map') { if (mapGeo) drawMap(); else ensureMap(); }
+}
+$('mList').addEventListener('click', () => setMode('list'));
+$('mMap').addEventListener('click', () => setMode('map'));
+function ensureMap() {
+  if (mapLoad) return mapLoad;
+  $('mapMsg').hidden = false; $('mapMsg').textContent = 'Chargement de la carte…';
+  mapLoad = (async () => {
+    try {
+      await loadScript('https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js');
+      await loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js');
+      const r = await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json');
+      if (!r.ok) throw new Error('carte ' + r.status);
+      const topo = await r.json();
+      mapGeo = topojson.feature(topo, topo.objects.countries).features.filter(f => f.id !== '010');
+      $('mapMsg').hidden = true;
+      drawMap();
+    } catch (e) {
+      console.error(e); mapLoad = null;
+      $('mapMsg').textContent = 'Carte indisponible : vérifie la connexion puis réessaie.';
+    }
+  })();
+  return mapLoad;
+}
+const countryOf = f => f.id ? BY_NUM[f.id] : (f.properties && f.properties.name === 'Kosovo' ? BY_ID.xk : null);
+function drawMap() {
+  if (!mapGeo || $('mapBox').hidden) return;
+  const el = $('map'), w = el.clientWidth || 340, h = Math.round(w * 0.56);
+  const svg = d3.select(el).attr('viewBox', `0 0 ${w} ${h}`).attr('height', h);
+  svg.selectAll('*').remove();
+  const proj = d3.geoNaturalEarth1().fitSize([w, h], {type: 'FeatureCollection', features: mapGeo});
+  const g = svg.append('g');
+  g.selectAll('path').data(mapGeo).join('path').attr('class', 'cty').attr('d', d3.geoPath(proj))
+    .on('click', (ev, f) => { const c = countryOf(f); mapSel = c ? c.id : null; colorMap(); });
+  svg.call(d3.zoom().scaleExtent([1, 8]).translateExtent([[0, 0], [w, h]]).on('zoom', ev => g.attr('transform', ev.transform)));
+  colorMap();
+}
+let mapW = 0;
+const mapRO = new ResizeObserver(() => { const w = $('map').clientWidth; if (mapGeo && w && w !== mapW) { mapW = w; drawMap(); } });
+mapRO.observe($('map'));
+function colorMap(st = stakes()) {
+  if (!mapGeo || !window.d3 || $('mapBox').hidden) return;
+  const g = game(), vals = Object.values(st.s), max = vals.length ? Math.max(...vals) : 0;
+  const interp = d3.interpolateRgbBasis(RAMP), dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const none = dark ? '#3b3526' : '#ece6d3', na = dark ? '#221e15' : '#f6f3ea', ex = dark ? '#5a5a5a' : '#b8b8b8';
+  d3.selectAll('#map path.cty').each(function (f) {
+    const c = countryOf(f), s = c ? st.s[c.id] || 0 : 0;
+    this.setAttribute('fill', !c ? na : isExcluded(c.id) ? ex : s > 0 && max > 0 ? interp(Math.sqrt(s / max)) : none);
+    this.classList.toggle('na', !c);
+    this.classList.toggle('res', !!(c && g.status === 'revealed' && g.result && g.result.id === c.id));
+    const sel = !!(c && c.id === mapSel);
+    this.classList.toggle('sel', sel);
+    if (sel) this.parentNode.appendChild(this);
+  });
+  $('legBar').style.background = `linear-gradient(90deg, ${RAMP.join(', ')})`;
+  $('legMax').textContent = fmt(max);
+  const c = mapSel && BY_ID[mapSel];
+  if (!c) $('mapInfo').innerHTML = '<p class="fine">Touche un pays sur la carte pour voir les mises et parier.</p>';
+  else {
+    const s = st.s[c.id] || 0, n = st.bettors[c.id] ? st.bettors[c.id].size : 0, exd = isExcluded(c.id);
+    $('mapInfo').innerHTML = `<div class="mi"><span class="flag">${c.flag}</span><div class="grow"><b>${esc(c.name)}</b>
+      <small>${s ? `${fmt(s)} jetons misés · ${n} parieur${n > 1 ? 's' : ''}` : 'Aucune mise pour l\'instant'}</small></div>
+      ${exd ? '<span class="fine">Exclu des paris</span>' : `<button class="btn" data-bet="${c.id}">Miser · ${fmtOdds(oddsOf(c.id, st))}</button>`}</div>`;
+  }
+  const top = Object.entries(st.s).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('mapTop').innerHTML = top.length ? top.map(([id, v]) => { const k = BY_ID[id] || {name: id, flag: '🌍'};
+    return `<li><button type="button" data-sel="${esc(id)}">${k.flag} ${esc(k.name)}</button><b>${fmt(v)}</b></li>`; }).join('')
+    : '<li class="fine">Personne n\'a encore misé.</li>';
+}
+$('mapTop').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) { mapSel = b.dataset.sel; colorMap(); } });
 function renderResult(g) {
   const el = $('result');
   if (g.status !== 'revealed' || !g.result) {
@@ -327,13 +433,13 @@ function renderAdmin(g) {
   $('aStatus').textContent = `Statut : ${{open: 'ouverts', closed: 'fermés', revealed: 'résultat révélé'}[g.status]} · ${n} joueur${n > 1 ? 's' : ''} · ${fmt(st.total)} jetons misés`;
   $('aOpen').disabled = g.status === 'open'; $('aClose').disabled = g.status !== 'open';
   const sel = $('aResult'), keep = sel.value;
-  sel.innerHTML = pariables().map(c => `<option value="${c.id}">${c.flag} ${esc(c.name)} (${fmt(st.s[c.id] || 0)} misés)</option>`).join('') + '<option value="__other">Autre pays…</option>';
+  sel.innerHTML = pariables().slice().sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => `<option value="${c.id}">${c.flag} ${esc(c.name)} (${fmt(st.s[c.id] || 0)} misés)</option>`).join('') + '<option value="__other">Autre pays…</option>';
   if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
   $('aOther').hidden = sel.value !== '__other';
   $('aUnreveal').disabled = g.status !== 'revealed';
   $('aExcluded').innerHTML = Object.entries(g.excluded).map(([id, e]) => `<li>${e.flag || '🌍'} ${esc(e.name)}<button data-unex="${esc(id)}" aria-label="Retirer ${esc(e.name)}">×</button></li>`).join('') || '<li>Aucun</li>';
   const ex = $('aExSel'), kx = ex.value;
-  ex.innerHTML = pariables().map(c => `<option value="${c.id}">${c.flag} ${esc(c.name)}</option>`).join('');
+  ex.innerHTML = pariables().slice().sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(c => `<option value="${c.id}">${c.flag} ${esc(c.name)}</option>`).join('');
   if (kx && [...ex.options].some(o => o.value === kx)) ex.value = kx;
 }
 $('aResult').addEventListener('change', () => { $('aOther').hidden = $('aResult').value !== '__other'; });
@@ -451,7 +557,7 @@ function step() {
 }
 
 /* ---------- démarrage ---------- */
-$('heroFlags').innerHTML = COUNTRIES.filter(c => !['fallen', 'studied'].includes(c.group)).slice(0, 24).map((c, k) => `<span style="animation-delay:${k * 30}ms">${c.flag}</span>`).join('');
+$('heroFlags').innerHTML = COUNTRIES.filter(c => MAIN.includes(c.group)).slice(0, 24).map((c, k) => `<span style="animation-delay:${k * 30}ms">${c.flag}</span>`).join('');
 setInterval(() => { if (Object.keys(oddsFlash).length) { oddsFlash = Object.fromEntries(Object.entries(oddsFlash).filter(([, f]) => Date.now() - f.t < 4000)); renderLists(game(), stakes()); } }, 2000);
 
 async function start() {
@@ -474,5 +580,6 @@ async function start() {
   store.on('players', v => { players = v || {}; loaded.p = true; ready(); render(); });
 }
 route();
+setMode(mode);
 start();
 }

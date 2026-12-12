@@ -169,3 +169,36 @@ label{display:block;font-weight:800;font-size:14px;margin:12px 0 6px}
 .sh-head .odds{font:400 26px/1 Anton,sans-serif}
 .odds{background:var(--yel);color:#141414;border:2px solid #141414}
 .btn.dark{border-color:var(--yel)}
+
+/* recherche, liste compacte, carte */
+.seg{display:grid;grid-template-columns:1fr 1fr;margin-top:14px;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:var(--card);color:var(--ink);font-weight:800;font-size:16px;cursor:pointer}
+.seg button.on{background:var(--yel);color:#141414}
+.search{margin-top:14px}
+.grp h2{margin-top:24px}
+.list.compact{grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.compact .c{padding:6px 10px;gap:10px}
+.compact .c .flag{font-size:28px}
+.compact .c .nm b{font-size:15px}
+.compact .odds{font-size:20px;min-width:64px;padding:6px 8px}
+.map{margin-top:14px;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:light-dark(#cfe6f7,#0e1b2b);touch-action:none}
+#map{display:block;width:100%}
+#map path{stroke:light-dark(#ffffff,#141414);stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer}
+#map path.na{cursor:default}
+#map path.sel{stroke:var(--blue);stroke-width:2.5}
+#map path.res{stroke:var(--ok);stroke-width:3}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{flex:1;height:12px;border-radius:6px;border:1px solid var(--line)}
+.legend b{color:var(--ink)}
+.mi{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.mi .flag{font-size:40px;line-height:1}
+.mi .grow{flex:1;display:flex;flex-direction:column;min-width:140px}
+.mi b{font-size:18px}
+.mi small{color:var(--mute)}
+.top-h{margin-top:18px}
+.toplist{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:t}
+.toplist li{counter-increment:t;display:flex;align-items:center;gap:10px;border-bottom:1px dashed var(--mute);padding:4px 0}
+.toplist li::before{content:counter(t);font:400 20px Anton,sans-serif;width:24px;color:var(--hot)}
+.toplist li button{flex:1;text-align:left;background:none;border:0;color:var(--ink);font-size:16px;cursor:pointer;min-height:40px;padding:0}
+.toplist li b{font:400 20px Anton,sans-serif}
+.toplist li.fine::before{content:none}

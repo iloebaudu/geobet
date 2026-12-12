@@ -36,14 +36,25 @@
   <section id="v-bets" class="view" hidden>
     <div class="status" id="status"></div>
     <div class="card mine" id="mine"></div>
-    <h2>Pays pariables <span class="sub">cotes en direct</span></h2>
-    <div id="list" class="list"></div>
-    <h2>Déjà tombés <span class="sub">Yémen et Turquie, peu de chances qu'il les redonne</span></h2>
-    <div id="fallen" class="list"></div>
-    <h2>Étudiés en cours <span class="sub">le prof a dit qu'il ne les donnerait pas : cote très haute</span></h2>
-    <div id="studied" class="list"></div>
-    <h2 id="exHead">Exclus des paris</h2>
-    <div id="excluded" class="list off"></div>
+    <div class="seg"><button type="button" id="mList" class="on">Liste</button><button type="button" id="mMap">Carte</button></div>
+    <div id="listsBox">
+      <input id="search" class="search" type="search" placeholder="Chercher un pays parmi les 199…" autocomplete="off" aria-label="Chercher un pays">
+      <p class="empty" id="noMatch" hidden>Aucun pays ne correspond.</p>
+      <div class="grp"><h2>Pays favoris du pronostic <span class="sub">cotes en direct</span></h2><div id="list" class="list"></div></div>
+      <div class="grp"><h2>Déjà tombés <span class="sub">Yémen et Turquie, peu de chances qu'il les redonne</span></h2><div id="fallen" class="list"></div></div>
+      <div class="grp"><h2>Étudiés en cours <span class="sub">le prof a dit qu'il ne les donnerait pas : cote très haute</span></h2><div id="studied" class="list"></div></div>
+      <div class="grp"><h2>Tous les autres pays du monde <span class="sub">peu probables, grosse cote</span></h2><div id="others" class="list compact"></div></div>
+      <div class="grp" id="exGrp"><h2>Exclus des paris</h2><div id="excluded" class="list off"></div></div>
+    </div>
+    <div id="mapBox" hidden>
+      <p class="fine" id="mapMsg">Chargement de la carte…</p>
+      <div class="map"><svg id="map" role="img" aria-label="Carte du monde colorée selon les jetons misés"></svg></div>
+      <div class="legend"><span>0</span><i id="legBar"></i><span><b id="legMax">0</b> jetons misés</span></div>
+      <div class="card" id="mapInfo"></div>
+      <h3 class="top-h">Les plus misés</h3>
+      <ol class="toplist" id="mapTop"></ol>
+      <p class="fine">Touche un pays pour parier. Pince ou molette pour zoomer. Les tout petits pays (Singapour, Malte…) ne sont pas visibles sur la carte : cherche-les dans la liste.</p>
+    </div>
   </section>
 
   <section id="v-result" class="view" hidden>
@@ -133,6 +144,7 @@
 <canvas id="confetti" aria-hidden="true"></canvas>
 
 <script src="config.js"></script>
+<script src="countries-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
