@@ -61,3 +61,6 @@ Partage ce lien à la classe : chacun l'ouvre sur son téléphone.
 - `countries-data.js` : liste des pays du monde (code ISO, code carte, nom français)
 
 Pour modifier les cotes de départ : tableau `COUNTRIES` (pays du pronostic), `NOTABLE`, `NOTABLE_BASE` et `OTHER_BASE` en haut de `app.js`.
+
+Après une modification, change le numéro `?v=` des fichiers dans `index.html` : les téléphones chargent alors
+tout de suite la nouvelle version au lieu de garder l'ancienne en cache.
